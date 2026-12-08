@@ -1,0 +1,1 @@
+This web-app serves the purpose of providing digitally offline access for Orbits of the path of Al-Azmiyyah to access Nailul Khairat. Everything is still in development. Believe me, I mean everything because I'm figuring out github as you read this.
