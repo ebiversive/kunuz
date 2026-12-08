@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'v2.1';
+const CACHE_VERSION = 'v2.2';
 const CACHE_NAME = `kunuz-${CACHE_VERSION}`;
 
 const SHELL = [
