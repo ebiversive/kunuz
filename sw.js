@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'v2.2';
+const CACHE_VERSION = 'v2.5';
 const CACHE_NAME = `kunuz-${CACHE_VERSION}`;
 
 const SHELL = [
@@ -40,19 +40,16 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(req.url);
 
-  // content.json → network-first (fresh content when online)
   if (url.pathname.endsWith('/content.json') || url.pathname.endsWith('content.json')) {
     event.respondWith(networkFirst(req));
     return;
   }
 
-  // Fonts → cache-first
   if (FONT_HOSTS.includes(url.hostname)) {
     event.respondWith(cacheFirst(req));
     return;
   }
 
-  // App shell and same-origin assets → cache-first
   if (url.origin === self.location.origin) {
     event.respondWith(cacheFirst(req));
     return;
