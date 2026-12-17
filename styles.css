@@ -1,4 +1,5 @@
-:root {
+:root,
+:root[data-theme="light"] {
   --bg-rgb: 245, 239, 225;
   --bg-alt-rgb: 239, 230, 210;
   --bg: rgb(var(--bg-rgb));
@@ -12,16 +13,33 @@
   --radius: 14px;
 }
 
+/* Explicit dark mode: pure black OLED */
+:root[data-theme="dark"] {
+  --bg-rgb: 0, 0, 0;
+  --bg-alt-rgb: 18, 18, 18;
+  --bg: #000000;
+  --bg-alt: #121212;
+  --fg: #e8e8e8;
+  --fg-muted: #9a9a9a;
+  --border: #262626;
+  --accent: #c2a878;
+  --accent-fg: #000000;
+  --shadow: none;
+}
+
+/* System mode */
 @media (prefers-color-scheme: dark) {
-  :root {
-    --bg-rgb: 26, 23, 18;
-    --bg-alt-rgb: 34, 30, 23;
-    --fg: #efe6d2;
-    --fg-muted: #a89a83;
-    --border: #3a3226;
+  :root:not([data-theme="light"]) {
+    --bg-rgb: 0, 0, 0;
+    --bg-alt-rgb: 18, 18, 18;
+    --bg: #000000;
+    --bg-alt: #121212;
+    --fg: #e8e8e8;
+    --fg-muted: #9a9a9a;
+    --border: #262626;
     --accent: #c2a878;
-    --accent-fg: #1a1712;
-    --shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+    --accent-fg: #000000;
+    --shadow: none;
   }
 }
 
@@ -32,9 +50,9 @@ html, body {
   padding: 0;
   background: var(--bg);
   color: var(--fg);
-  font-family: 'Amiri', 'Noto Naskh Arabic', serif;
-  font-size: 18px;
-  line-height: 1.6;
+  font-family: 'Lateef', 'Noto Naskh Arabic', serif;
+  font-size: 20px;
+  line-height: 1.7;
   -webkit-font-smoothing: antialiased;
   -webkit-text-size-adjust: 100%;
 }
@@ -46,9 +64,9 @@ body {
 }
 
 #app {
-  max-width: 720px;
+  max-width: 960px;
   margin: 0 auto;
-  padding: 24px 20px 48px;
+  padding: 24px 20px 64px;
 }
 
 /* --- Main page --- */
@@ -58,7 +76,7 @@ body {
 }
 
 .app-title {
-  font-size: 2.6rem;
+  font-size: 3rem;
   font-weight: 700;
   margin: 8px 0 20px;
   letter-spacing: 0.02em;
@@ -72,14 +90,14 @@ body {
 }
 
 .clock {
-  font-size: 2rem;
+  font-size: 2.2rem;
   font-weight: 700;
   color: var(--fg);
   letter-spacing: 0.04em;
 }
 
 .hijri {
-  font-size: 1.05rem;
+  font-size: 1.15rem;
 }
 
 .section-nav {
@@ -97,7 +115,7 @@ body {
   border: 1px solid var(--border);
   border-radius: var(--radius);
   font-family: inherit;
-  font-size: 1.2rem;
+  font-size: 1.35rem;
   font-weight: 700;
   text-align: right;
   box-shadow: var(--shadow);
@@ -151,7 +169,7 @@ body {
   white-space: nowrap;
   scrollbar-width: none;
   -ms-overflow-style: none;
-  font-size: 1rem;
+  font-size: 1.1rem;
   color: var(--fg-muted);
 }
 
@@ -176,8 +194,8 @@ body {
 }
 
 .section-body {
-  font-size: 1.4rem;
-  line-height: 2;
+  font-size: 1.75rem;
+  line-height: 1.9;
   text-align: right;
 }
 
@@ -192,7 +210,7 @@ body {
 }
 
 .item-heading {
-  font-size: 1.05rem;
+  font-size: 1.25rem;
   font-weight: 700;
   color: var(--accent);
   margin: 0 0 10px;
@@ -201,13 +219,69 @@ body {
 
 .item-body {
   margin: 0;
-  white-space: pre-wrap;
+}
+
+/* --- Poetry & Prose Layout --- */
+.prose {
+  margin-bottom: 24px;
+  white-space: normal;
+}
+
+.single-line {
+  text-align: right;
+  margin-bottom: 20px;
+  font-size: 1.75rem;
+  line-height: 1.9;
+}
+
+.bayt {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 32px;
+  font-size: 1.75rem;
+  line-height: 1.85;
+}
+
+.sadr {
+  flex: 1;
+  text-align: right;
+}
+
+.ajuz {
+  flex: 1;
+  text-align: left;
+}
+
+.fasl {
+  color: var(--accent);
+  font-size: 1.15rem;
+  padding: 0 24px;
+  flex-shrink: 0;
+}
+
+/* Stack poetry on phones */
+@media (max-width: 600px) {
+  .bayt {
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 28px;
+  }
+  .sadr, .ajuz {
+    text-align: center;
+    width: 100%;
+  }
+  .fasl {
+    padding: 4px 0;
+    transform: rotate(90deg);
+  }
 }
 
 .empty {
   text-align: center;
   color: var(--fg-muted);
-  font-size: 1.1rem;
+  font-size: 1.2rem;
   padding: 40px 0;
 }
 
@@ -221,7 +295,7 @@ body {
   border: none;
   border-radius: 999px;
   font-family: inherit;
-  font-size: 1rem;
+  font-size: 1.05rem;
   font-weight: 700;
   box-shadow: var(--shadow);
   text-align: center;
@@ -245,7 +319,7 @@ body {
 }
 
 .subsections-title {
-  font-size: 1.2rem;
+  font-size: 1.3rem;
   font-weight: 700;
   margin: 0 0 10px;
   color: var(--fg-muted);
@@ -257,7 +331,7 @@ body {
   text-align: center;
   padding: 60px 20px;
   color: var(--fg-muted);
-  font-size: 1.1rem;
+  font-size: 1.2rem;
 }
 
 .retry-btn {
@@ -268,9 +342,36 @@ body {
   border: none;
   border-radius: var(--radius);
   font-family: inherit;
-  font-size: 1rem;
+  font-size: 1.05rem;
   font-weight: 700;
   cursor: pointer;
+}
+
+/* --- Theme toggle --- */
+.theme-btn {
+  position: fixed;
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  left: calc(16px + env(safe-area-inset-left));
+  z-index: 50;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  background: var(--bg-alt);
+  color: var(--fg);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-family: inherit;
+  font-size: 1rem;
+  font-weight: 700;
+  box-shadow: var(--shadow);
+  cursor: pointer;
+  opacity: 0.92;
+}
+
+.theme-btn:active {
+  opacity: 1;
+  transform: scale(0.97);
 }
 
 /* --- Toast --- */
@@ -283,7 +384,7 @@ body {
   color: #fff;
   padding: 10px 20px;
   border-radius: 999px;
-  font-size: 0.95rem;
+  font-size: 1rem;
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.3s, transform 0.3s;
