@@ -1,8 +1,71 @@
 const state = {
   content: null,
-  index: new Map(), // id -> { node, parentId, path }
+  index: new Map(),
   clockTimer: null,
 };
+
+/* ---------- Theme (System / Light / Dark) ---------- */
+const THEME_KEY = 'kunuz-theme';
+const THEME_LABELS = {
+  system: 'تلقائي',
+  light: 'نهاري',
+  dark: 'ليلي',
+};
+const THEME_ICONS = {
+  system: '◐',
+  light: '☀',
+  dark: '☾',
+};
+
+function getStoredTheme() {
+  const saved = localStorage.getItem(THEME_KEY);
+  return ['system', 'light', 'dark'].includes(saved) ? saved : 'system';
+}
+
+function applyTheme(theme) {
+  if (theme === 'system') {
+    document.documentElement.removeAttribute('data-theme');
+  } else {
+    document.documentElement.setAttribute('data-theme', theme);
+  }
+  localStorage.setItem(THEME_KEY, theme);
+
+  const isDark =
+    theme === 'dark' ||
+    (theme === 'system' &&
+      window.matchMedia('(prefers-color-scheme: dark)').matches);
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute('content', isDark ? '#000000' : '#8b6f47');
+
+  updateThemeButton(theme);
+}
+
+function cycleTheme() {
+  const order = ['system', 'light', 'dark'];
+  const current = getStoredTheme();
+  const next = order[(order.indexOf(current) + 1) % order.length];
+  applyTheme(next);
+}
+
+function updateThemeButton(theme) {
+  const btn = document.getElementById('theme-btn');
+  if (!btn) return;
+  btn.innerHTML = `<span>${THEME_ICONS[theme]}</span><span>${THEME_LABELS[theme]}</span>`;
+  btn.setAttribute('aria-label', `المظهر: ${THEME_LABELS[theme]}`);
+}
+
+function ensureThemeButton() {
+  let btn = document.getElementById('theme-btn');
+  if (!btn) {
+    btn = el('button', {
+      id: 'theme-btn',
+      class: 'theme-btn',
+      onclick: cycleTheme,
+    });
+    document.body.append(btn);
+  }
+  updateThemeButton(getStoredTheme());
+}
 
 /* ---------- Content ---------- */
 async function loadContent() {
@@ -81,6 +144,61 @@ function el(tag, attrs = {}, ...children) {
   return node;
 }
 
+function escapeHtml(str) {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+function inlineFormat(str) {
+  return escapeHtml(str).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+}
+
+/* ---------- Poetry / prose formatter ---------- */
+function formatText(text) {
+  const stanzas = String(text || '').split('\n\n');
+  let html = '';
+
+  for (const raw of stanzas) {
+    const stanza = raw.trim();
+    if (!stanza) continue;
+
+    const lines = stanza
+      .split('\n')
+      .map((l) => l.trim())
+      .filter((l) => l !== '');
+
+    if (lines.length === 0) continue;
+
+    // Detect a true poetry pair (bayt): 2 balanced lines, not a Bismillah + long verse
+    if (lines.length === 2) {
+      const [l1, l2] = lines;
+      const maxLen = Math.max(l1.length, l2.length);
+      const minLen = Math.min(l1.length, l2.length);
+      const ratio = maxLen ? minLen / maxLen : 0;
+      const isBismillahSplit =
+        l1.includes('بِسْمِ اللَّهِ') && l1.length < 35 && l2.length > 80;
+
+      if (!isBismillahSplit && ratio >= 0.35 && maxLen <= 90) {
+        html += `<div class="bayt"><span class="sadr">${inlineFormat(l1)}</span><span class="fasl">❁</span><span class="ajuz">${inlineFormat(l2)}</span></div>`;
+        continue;
+      }
+    }
+
+    // Single short word like آمِينَ — center it
+    if (lines.length === 1 && lines[0].length <= 12 && !lines[0].startsWith('•')) {
+      html += `<div class="single-line" style="text-align:center">${inlineFormat(lines[0])}</div>`;
+      continue;
+    }
+
+    // Regular prose / bullets / long Quranic verse
+    html += `<div class="prose">${lines.map(inlineFormat).join('<br>')}</div>`;
+  }
+
+  return html;
+}
+
 const BACK_ARROW_SVG =
   '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
   '<polyline points="9 6 15 12 9 18"/></svg>';
@@ -140,7 +258,6 @@ function renderSection(root, id) {
   const { node, parentId, path } = entry;
   root.innerHTML = '';
 
-  /* Header + breadcrumb */
   const crumbs = path.concat([{ id: node.id, title: node.title }]);
   const crumbEls = [];
   crumbs.forEach((c, i) => {
@@ -175,7 +292,6 @@ function renderSection(root, id) {
     el('div', { class: 'breadcrumb' }, ...crumbEls)
   );
 
-  /* Body */
   const body = el('div', { class: 'section-body' });
   const items = (node.items || []).slice();
   const children = sortedSections(node.sections);
@@ -204,7 +320,9 @@ function renderSection(root, id) {
     if (item.heading) {
       article.append(el('h3', { class: 'item-heading' }, item.heading));
     }
-    article.append(el('p', { class: 'item-body' }, item.body));
+    article.append(
+      el('div', { class: 'item-body', html: formatText(item.body) })
+    );
     body.append(article);
   }
 
@@ -257,20 +375,21 @@ function showToast(msg) {
   toastTimer = setTimeout(() => t.classList.remove('visible'), 2200);
 }
 
-/* ---------- SYNC HOOK ----------
- * Placeholder for the online update feature.
- * Planned flow:
- *   1. fetch a newer content.json from a remote URL
- *   2. compare `version` (or `updatedAt`) against state.content
- *   3. if newer, replace state.content, rebuild the index, re-render
- *   4. surface a toast on success / error
- */
+/* ---------- SYNC HOOK ---------- */
 async function syncContent() {
-  // TODO: implement online sync
+  // TODO: fetch newer content.json, compare version, replace, re-render
 }
 
 /* ---------- Init ---------- */
 async function init() {
+  applyTheme(getStoredTheme());
+  ensureThemeButton();
+  window
+    .matchMedia('(prefers-color-scheme: dark)')
+    .addEventListener('change', () => {
+      if (getStoredTheme() === 'system') applyTheme('system');
+    });
+
   const root = document.getElementById('app');
   root.innerHTML = '<p class="loading">جارٍ التحميل…</p>';
 
